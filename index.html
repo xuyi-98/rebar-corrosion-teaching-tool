@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>钢筋腐蚀电化学 — 交互教学工具</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#f8f7f4;--card:#ffffff;--border:#e2e0d8;
+  --text:#2c2c2a;--text2:#5f5e5a;--text3:#888780;
+  --blue:#185fa5;--blue-l:#e6f1fb;
+  --coral:#d85a30;--coral-l:#faece7;
+  --teal:#0f6e56;--teal-l:#e1f5ee;
+  --purple:#534ab7;--purple-l:#eeedfe;
+  --amber:#854f0b;--amber-l:#faeeda;
+  --red:#a32d2d;
+  --font:'Segoe UI','PingFang SC','Microsoft YaHei','Helvetica Neue',sans-serif;
+  --mono:'Cascadia Code','Fira Mono','Consolas',monospace;
+  --radius:10px;
+}
+body{font-family:var(--font);background:var(--bg);color:var(--text);line-height:1.6}
+.header{background:var(--card);border-bottom:1px solid var(--border);padding:14px 0;position:sticky;top:0;z-index:10}
+.header-inner{max-width:1000px;margin:0 auto;padding:0 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.logo{font-size:19px;font-weight:600;letter-spacing:-.3px}
+.logo span{color:var(--teal);font-weight:700}
+nav{display:flex;gap:3px;flex-wrap:wrap}
+nav button{font-family:var(--font);font-size:13px;font-weight:500;padding:7px 16px;border-radius:18px;border:1px solid transparent;background:transparent;color:var(--text2);cursor:pointer;transition:all .2s;white-space:nowrap}
+nav button:hover{background:var(--border)}
+nav button.active{background:var(--teal);color:#fff;border-color:var(--teal)}
+.container{max-width:1000px;margin:0 auto;padding:20px 24px}
+.panel{display:none}.panel.active{display:block}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:24px;margin-bottom:16px}
+.card-title{font-size:16px;font-weight:600;margin-bottom:4px}
+.card-desc{font-size:13.5px;color:var(--text2);margin-bottom:16px;line-height:1.7}
+.controls{display:flex;flex-direction:column;gap:10px;margin-bottom:16px}
+.ctrl{display:flex;align-items:center;gap:12px}
+.ctrl-label{font-size:13px;color:var(--text2);min-width:100px;font-weight:500}
+.ctrl input[type=range]{flex:1;height:5px;-webkit-appearance:none;appearance:none;background:var(--border);border-radius:3px;outline:none}
+.ctrl input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--teal);cursor:pointer;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.ctrl-val{font-family:var(--mono);font-size:13px;font-weight:600;min-width:90px;text-align:right}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px}
+.stat{background:var(--bg);border-radius:8px;padding:12px 14px}
+.stat-label{font-size:11px;color:var(--text3);margin-bottom:2px;font-weight:500}
+.stat-value{font-size:20px;font-weight:700;font-family:var(--mono)}
+.stat-unit{font-size:12px;color:var(--text2);font-weight:400}
+.plot-wrap{position:relative;width:100%}
+.plot-wrap canvas{width:100%;display:block;border-radius:6px}
+.legend{display:flex;gap:16px;justify-content:center;margin-top:10px;font-size:12px;color:var(--text2);flex-wrap:wrap}
+.legend-item{display:flex;align-items:center;gap:5px}
+.legend-dot{width:14px;height:3px;border-radius:2px}
+.formula-box{background:var(--purple-l);border:1px solid #cecbf6;border-radius:8px;padding:12px 16px;margin:14px 0;font-family:var(--mono);font-size:14px;color:var(--purple);text-align:center;letter-spacing:.3px;line-height:2}
+.note{font-size:12.5px;color:var(--text3);margin-top:12px;padding:10px 14px;background:var(--amber-l);border-radius:8px;line-height:1.7}
+.note strong{color:var(--amber);font-weight:600}
+.input-group{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin:14px 0}
+.input-item{display:flex;flex-direction:column;gap:3px}
+.input-item label{font-size:12px;color:var(--text2);font-weight:500}
+.input-item input[type=number]{font-family:var(--mono);font-size:14px;padding:8px 12px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--text);outline:none;transition:border .2s}
+.input-item input[type=number]:focus{border-color:var(--teal)}
+.input-item .unit{font-size:11px;color:var(--text3)}
+.result-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:16px 0}
+.result-card{background:var(--teal-l);border:1px solid #9fe1cb;border-radius:8px;padding:14px}
+.result-card.warn{background:var(--coral-l);border-color:#f5c4b3}
+.result-card .r-label{font-size:11px;color:var(--teal);font-weight:600;margin-bottom:3px}
+.result-card.warn .r-label{color:var(--coral)}
+.result-card .r-value{font-size:22px;font-weight:700;font-family:var(--mono)}
+.result-card .r-unit{font-size:12px;color:var(--text2)}
+.severity-bar{height:8px;border-radius:4px;background:linear-gradient(to right,#97c459,#fac775,#ef9f27,#f09595,#e24b4a);margin:14px 0 6px;position:relative}
+.severity-marker{position:absolute;top:-4px;width:16px;height:16px;border-radius:50%;background:var(--text);border:2px solid var(--card);transform:translateX(-50%);transition:left .3s}
+.severity-labels{display:flex;justify-content:space-between;font-size:10px;color:var(--text3)}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:700px){.two-col{grid-template-columns:1fr}}
+.toggle-row{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:13px;color:var(--text2)}
+.toggle-row input[type=checkbox]{width:16px;height:16px;accent-color:var(--teal)}
+.footer{text-align:center;padding:16px;font-size:11px;color:var(--text3)}
+</style>
+</head>
+<body>
+<div class="header"><div class="header-inner">
+  <div class="logo">钢筋腐蚀<span>电化学</span></div>
+  <nav>
+    <button class="active" onclick="showTab(0)">Evans 图</button>
+    <button onclick="showTab(1)">Tafel 曲线</button>
+    <button onclick="showTab(2)">LPR 原理</button>
+    <button onclick="showTab(3)">法拉第定律</button>
+  </nav>
+</div></div>
+<div class="container">
+
+<!-- ===== TAB 0: EVANS ===== -->
+<div class="panel active" id="tab0">
+<div class="card">
+  <div class="card-title">交互式 Evans 图：Tafel 斜率如何决定腐蚀速率</div>
+  <div class="card-desc">阳极反应（Fe → Fe²⁺ + 2e⁻）和阴极反应（O₂ + 2H₂O + 4e⁻ → 4OH⁻）各有一条 Tafel 线。两条线的交点就是混合电位 E<sub>corr</sub> 和腐蚀电流密度 i<sub>corr</sub>。</div>
+  <div class="plot-wrap"><canvas id="evans" height="420"></canvas></div>
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:#d85a30"></div>阳极: Fe → Fe²⁺ + 2e⁻</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#185fa5"></div>阴极: O₂ 还原</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#0f6e56;height:8px;width:8px;border-radius:50%"></div>(E<sub>corr</sub>, i<sub>corr</sub>)</div>
+  </div>
+  <div class="controls" style="margin-top:16px">
+    <div class="ctrl"><span class="ctrl-label">b<sub>a</sub>（阳极斜率）</span><input type="range" id="ba0" min="30" max="150" value="60" step="5" oninput="drawEvans()"><span class="ctrl-val" id="ba0-out" style="color:#d85a30">60 mV/dec</span></div>
+    <div class="ctrl"><span class="ctrl-label">b<sub>c</sub>（阴极斜率）</span><input type="range" id="bc0" min="60" max="300" value="120" step="10" oninput="drawEvans()"><span class="ctrl-val" id="bc0-out" style="color:#185fa5">120 mV/dec</span></div>
+  </div>
+  <div class="stats">
+    <div class="stat"><div class="stat-label">B (Stern-Geary)</div><div class="stat-value" id="s0-B">—</div></div>
+    <div class="stat"><div class="stat-label">E<sub>corr</sub></div><div class="stat-value" id="s0-Ec">—</div></div>
+    <div class="stat"><div class="stat-label">i<sub>corr</sub></div><div class="stat-value" id="s0-ic">—</div></div>
+    <div class="stat"><div class="stat-label">腐蚀速率</div><div class="stat-value" id="s0-cr">—</div></div>
+  </div>
+  <div class="formula-box">i<sub>corr</sub> = B / R<sub>p</sub> &nbsp;&nbsp;|&nbsp;&nbsp; B = (b<sub>a</sub> × b<sub>c</sub>) / [2.303 × (b<sub>a</sub> + b<sub>c</sub>)]</div>
+  <div class="note"><strong>教学提示：</strong>① 增大 b<sub>a</sub> 时交点如何移动？② 当 b<sub>a</sub> → ∞（钝化）时 B 趋近什么值？③ b<sub>a</sub> = b<sub>c</sub> 时 E<sub>corr</sub> 在两个平衡电位的正中间吗？</div>
+</div></div>
+
+<!-- ===== TAB 1: TAFEL CURVE ===== -->
+<div class="panel" id="tab1">
+<div class="card">
+  <div class="card-title">Tafel 曲线：实验中你真正测到的是什么</div>
+  <div class="card-desc">
+    做极化扫描时，从 E<sub>corr</sub> 向正方向扫（阳极扫描）和向负方向扫（阴极扫描），记录 E vs log|i|。
+    靠近 E<sub>corr</sub> 时曲线弯曲（两个反应的电流互相抵消），远离 E<sub>corr</sub> 后变成直线——这就是 Tafel 区域。
+    直线的斜率就是 Tafel 斜率 b<sub>a</sub> 和 b<sub>c</sub>，两条直线外推到 E<sub>corr</sub> 处的交点就是 i<sub>corr</sub>。
+  </div>
+  <div class="two-col">
+    <div>
+      <div class="plot-wrap"><canvas id="tafel-plot" height="440"></canvas></div>
+      <div class="legend" style="margin-top:8px">
+        <div class="legend-item"><div class="legend-dot" style="background:#d85a30"></div>阳极支</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#185fa5"></div>阴极支</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#ef9f27;height:3px;width:14px;border-radius:0;border-top:2px dashed #ef9f27;background:none"></div>Tafel 外推线</div>
+      </div>
+    </div>
+    <div>
+      <div class="card-title" style="margin-bottom:12px">理解 Tafel 曲线</div>
+      <div style="font-size:13px;color:var(--text2);line-height:1.8;margin-bottom:16px">
+        <p style="margin-bottom:10px"><strong style="color:var(--text)">为什么靠近 E<sub>corr</sub> 时曲线弯曲？</strong><br>
+        在 E<sub>corr</sub> 附近，阳极电流和阴极电流大小相近、方向相反，仪器测到的是两者的净差值。
+        净电流很小，取 log 后迅速趋向 −∞，所以曲线向左弯回去。</p>
+        <p style="margin-bottom:10px"><strong style="color:var(--text)">Tafel 区域从哪里开始？</strong><br>
+        一般认为过电位超过 50–100 mV 后，其中一个反应的电流已经远大于另一个，
+        仪器测到的净电流 ≈ 主导反应的电流，曲线变成直线。</p>
+        <p><strong style="color:var(--text)">怎么从实验数据提取参数？</strong><br>
+        在 Tafel 直线区域拟合直线，阳极支斜率 = b<sub>a</sub>，阴极支斜率 = b<sub>c</sub>。
+        两条线外推到 E<sub>corr</sub> 的交点横坐标 = log(i<sub>corr</sub>)。</p>
+      </div>
+      <div class="controls">
+        <div class="ctrl"><span class="ctrl-label">b<sub>a</sub></span><input type="range" id="ba-t" min="30" max="150" value="60" step="5" oninput="drawTafel()"><span class="ctrl-val" id="ba-t-out" style="color:#d85a30">60 mV/dec</span></div>
+        <div class="ctrl"><span class="ctrl-label">b<sub>c</sub></span><input type="range" id="bc-t" min="60" max="300" value="120" step="10" oninput="drawTafel()"><span class="ctrl-val" id="bc-t-out" style="color:#185fa5">120 mV/dec</span></div>
+      </div>
+      <div class="toggle-row"><input type="checkbox" id="show-extrap" checked onchange="drawTafel()"><label for="show-extrap">显示 Tafel 外推线</label></div>
+      <div class="toggle-row"><input type="checkbox" id="show-zone" checked onchange="drawTafel()"><label for="show-zone">高亮 Tafel 直线区域</label></div>
+      <div class="toggle-row"><input type="checkbox" id="show-components" onchange="drawTafel()"><label for="show-components">显示阳极/阴极分电流（虚线）</label></div>
+      <div class="stats" style="margin-top:16px">
+        <div class="stat"><div class="stat-label">E<sub>corr</sub></div><div class="stat-value" id="s1-Ec">—</div></div>
+        <div class="stat"><div class="stat-label">i<sub>corr</sub></div><div class="stat-value" id="s1-ic">—</div></div>
+        <div class="stat"><div class="stat-label">B</div><div class="stat-value" id="s1-B">—</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="note" style="margin-top:14px"><strong>教学提示：</strong>① 勾选"显示分电流"，观察净电流（实线）和分电流（虚线）的关系——净电流 = 阳极分电流 − 阴极分电流。② 在 Tafel 区域，净电流和分电流几乎重合。③ 改变 b<sub>a</sub>，观察阳极 Tafel 直线区域的斜率如何变化。</div>
+</div></div>
+
+<!-- ===== TAB 2: LPR ===== -->
+<div class="panel" id="tab2">
+<div class="card">
+  <div class="card-title">线性极化电阻法（LPR）：在 E<sub>corr</sub> 附近的微小扰动</div>
+  <div class="card-desc">LPR 在 E<sub>corr</sub> 附近施加 ±10~20 mV 的微小扰动，此时 E-i 关系近似线性。斜率 = R<sub>p</sub> = ΔE/Δi。</div>
+  <div class="two-col">
+    <div>
+      <div class="plot-wrap"><canvas id="lpr-full" height="360"></canvas></div>
+      <div style="text-align:center;font-size:11px;color:var(--text3);margin-top:4px">完整 Tafel 曲线 — 黄色区域 = LPR 测量范围</div>
+    </div>
+    <div>
+      <div class="plot-wrap"><canvas id="lpr-zoom" height="360"></canvas></div>
+      <div style="text-align:center;font-size:11px;color:var(--text3);margin-top:4px">E<sub>corr</sub> 附近放大（线性坐标） — 实际 B-V 曲线 vs 线性近似</div>
+    </div>
+  </div>
+  <div class="controls" style="margin-top:16px">
+    <div class="ctrl"><span class="ctrl-label">扰动幅度 ΔE</span><input type="range" id="dE" min="5" max="80" value="15" step="1" oninput="drawLPR()"><span class="ctrl-val" id="dE-out">±15 mV</span></div>
+    <div class="ctrl"><span class="ctrl-label">b<sub>a</sub></span><input type="range" id="ba1" min="30" max="150" value="60" step="5" oninput="drawLPR()"><span class="ctrl-val" id="ba1-out">60 mV/dec</span></div>
+    <div class="ctrl"><span class="ctrl-label">b<sub>c</sub></span><input type="range" id="bc1" min="60" max="300" value="120" step="10" oninput="drawLPR()"><span class="ctrl-val" id="bc1-out">120 mV/dec</span></div>
+  </div>
+  <div class="stats">
+    <div class="stat"><div class="stat-label">R<sub>p</sub>（极化电阻）</div><div class="stat-value" id="s2-Rp">—</div></div>
+    <div class="stat"><div class="stat-label">B</div><div class="stat-value" id="s2-B">—</div></div>
+    <div class="stat"><div class="stat-label">i<sub>corr</sub> = B/R<sub>p</sub></div><div class="stat-value" id="s2-ic">—</div></div>
+  </div>
+  <div class="note"><strong>教学提示：</strong>把 ΔE 拉大到 50+ mV，观察紫色实际曲线和橙色线性近似之间的偏差——LPR 假设的"线性"只在 ±10~20 mV 内成立。</div>
+</div></div>
+
+<!-- ===== TAB 3: FARADAY ===== -->
+<div class="panel" id="tab3">
+<div class="card">
+  <div class="card-title">法拉第定律：从电信号到实际腐蚀量</div>
+  <div class="card-desc">法拉第定律将腐蚀电流转换为物质损失量。输入参数，实时计算腐蚀后果。</div>
+  <div class="formula-box">Δm = (M × I × t) / (n × F) &nbsp;&nbsp;|&nbsp;&nbsp; 腐蚀速率 ≈ i<sub>corr</sub> × 11.6 μm/yr</div>
+  <div class="input-group">
+    <div class="input-item"><label>i<sub>corr</sub>（腐蚀电流密度）</label><input type="number" id="f-icorr" value="1.0" step="0.1" min="0.01" oninput="calcFaraday()"><span class="unit">μA/cm²</span></div>
+    <div class="input-item"><label>钢筋直径</label><input type="number" id="f-dia" value="12" step="1" min="4" oninput="calcFaraday()"><span class="unit">mm</span></div>
+    <div class="input-item"><label>暴露长度</label><input type="number" id="f-len" value="100" step="10" min="10" oninput="calcFaraday()"><span class="unit">mm</span></div>
+    <div class="input-item"><label>腐蚀时间</label><input type="number" id="f-time" value="10" step="1" min="1" oninput="calcFaraday()"><span class="unit">年</span></div>
+  </div>
+  <div class="result-grid">
+    <div class="result-card"><div class="r-label">年腐蚀深度</div><div class="r-value" id="r-depth">—</div><div class="r-unit">μm/yr</div></div>
+    <div class="result-card"><div class="r-label">年质量损失</div><div class="r-value" id="r-mass">—</div><div class="r-unit">g/yr</div></div>
+    <div class="result-card"><div class="r-label">总截面损失</div><div class="r-value" id="r-total">—</div><div class="r-unit">mm（半径方向）</div></div>
+    <div class="result-card warn"><div class="r-label">截面积损失率</div><div class="r-value" id="r-pct">—</div><div class="r-unit">%</div></div>
+  </div>
+  <div style="margin:16px 0">
+    <div style="font-size:12px;font-weight:600;color:var(--text2);margin-bottom:6px">腐蚀程度等级（基于 i<sub>corr</sub>）</div>
+    <div class="severity-bar"><div class="severity-marker" id="sev-marker"></div></div>
+    <div class="severity-labels"><span>可忽略<br>&lt;0.1</span><span>低<br>0.1–0.5</span><span>中等<br>0.5–1</span><span>高<br>1–10</span><span>严重<br>&gt;10 μA/cm²</span></div>
+  </div>
+  <div class="card-title" style="margin-top:20px">钢筋截面变化示意</div>
+  <div class="plot-wrap" style="max-width:360px;margin:8px auto 0"><canvas id="section-cv" height="360"></canvas></div>
+  <div class="note" style="margin-top:12px"><strong>关键常数：</strong>M(Fe)=55.85 g/mol | n=2 | F=96485 C/mol | ρ(Fe)=7.87 g/cm³</div>
+</div></div>
+
+</div>
+<div class="footer">钢筋腐蚀电化学交互教学工具 &nbsp;|&nbsp; 可直接在浏览器中打开使用，无需联网</div>
+
+<script>
+const tabs=document.querySelectorAll('nav button'),panels=document.querySelectorAll('.panel');
+function showTab(i){tabs.forEach((t,j)=>t.classList.toggle('active',j===i));panels.forEach((p,j)=>p.classList.toggle('active',j===i));[drawEvans,drawTafel,drawLPR,calcFaraday][i]()}
+const Ea=-680,Ec=-200,li0=-7;
+const ff=getComputedStyle(document.body).fontFamily;
+function getCorr(ba,bc){const li=480/(ba+bc)-7,ec=Ea+ba*(li+7),ic=Math.pow(10,li);return{logIcorr:li,Ecorr:ec,icorrA:ic,icorr:ic*1e6,B:(ba*bc)/(2.303*(ba+bc))}}
+function hd(canvas){const dpr=window.devicePixelRatio||1,r=canvas.getBoundingClientRect();canvas.width=r.width*dpr;canvas.height=r.height*dpr;const ctx=canvas.getContext('2d');ctx.scale(dpr,dpr);return{ctx,w:r.width,h:r.height}}
+function grid(ctx,mx,my,xMin,xMax,xStep,yMin,yMax,yStep,xLabel,yLabel,w,h,L,R,T,B){
+  ctx.strokeStyle='#e8e6e0';ctx.lineWidth=.5;
+  for(let x=xMin;x<=xMax;x+=xStep){ctx.beginPath();ctx.moveTo(mx(x),T);ctx.lineTo(mx(x),B);ctx.stroke()}
+  for(let y=yMin;y<=yMax;y+=yStep){ctx.beginPath();ctx.moveTo(L,my(y));ctx.lineTo(R,my(y));ctx.stroke()}
+  ctx.fillStyle='#888780';ctx.font='11px '+ff;ctx.textAlign='center';
+  for(let x=xMin;x<=xMax;x+=xStep)ctx.fillText(x,mx(x),B+15);
+  ctx.fillText(xLabel,L+(R-L)/2,B+32);
+  ctx.textAlign='right';
+  for(let y=yMin;y<=yMax;y+=yStep)ctx.fillText(y,L-8,my(y)+4);
+  ctx.save();ctx.translate(14,(T+B)/2);ctx.rotate(-Math.PI/2);ctx.textAlign='center';ctx.fillText(yLabel,0,0);ctx.restore();
+}
+function clip(ctx,fn,xMin,xMax,yMin,yMax,mx,my,T,B2,col,lw,dash){
+  ctx.beginPath();ctx.strokeStyle=col;ctx.lineWidth=lw||2;ctx.setLineDash(dash||[]);let s=false;
+  for(let i=0;i<=400;i++){let x=xMin+(xMax-xMin)*i/400,e=fn(x),py=my(e);
+    if(py<T||py>B2){if(s){ctx.stroke();s=false};continue}
+    let px=mx(x);if(!s){ctx.moveTo(px,py);s=true}else ctx.lineTo(px,py)}
+  ctx.stroke();ctx.setLineDash([])
+}
+
+/* ===== EVANS ===== */
+function drawEvans(){
+  const{ctx,w,h}=hd(document.getElementById('evans'));
+  const ba=+document.getElementById('ba0').value,bc=+document.getElementById('bc0').value;
+  document.getElementById('ba0-out').textContent=ba+' mV/dec';
+  document.getElementById('bc0-out').textContent=bc+' mV/dec';
+  const c=getCorr(ba,bc);
+  document.getElementById('s0-B').innerHTML=c.B.toFixed(1)+' <span class="stat-unit">mV</span>';
+  document.getElementById('s0-Ec').innerHTML=Math.round(c.Ecorr)+' <span class="stat-unit">mV</span>';
+  document.getElementById('s0-ic').innerHTML=c.icorr.toFixed(1)+' <span class="stat-unit">μA/cm²</span>';
+  document.getElementById('s0-cr').innerHTML=(c.icorr*11.6).toFixed(0)+' <span class="stat-unit">μm/yr</span>';
+  const L=70,R=w-25,T=25,B2=h-45,xMin=-7,xMax=-2,yMin=-750,yMax=-150;
+  const mx=v=>L+(v-xMin)/(xMax-xMin)*(R-L),my=v=>T+(yMax-v)/(yMax-yMin)*(B2-T);
+  ctx.clearRect(0,0,w,h);
+  grid(ctx,mx,my,xMin,xMax,1,yMin,yMax,100,'log₁₀( i / A·cm⁻² )','E (mV vs SCE)',w,h,L,R,T,B2);
+  clip(ctx,li=>Ea+ba*(li+7),xMin,xMax,yMin,yMax,mx,my,T,B2,'#d85a30',2.5);
+  clip(ctx,li=>Ec-bc*(li+7),xMin,xMax,yMin,yMax,mx,my,T,B2,'#185fa5',2.5);
+  ctx.setLineDash([5,4]);ctx.strokeStyle='#c4c2ba';ctx.lineWidth=.7;
+  [Ea,Ec].forEach(e=>{if(my(e)>=T&&my(e)<=B2){ctx.beginPath();ctx.moveTo(L,my(e));ctx.lineTo(R,my(e));ctx.stroke()}});
+  ctx.setLineDash([]);ctx.fillStyle='#b4b2a9';ctx.font='11px '+ff;ctx.textAlign='left';
+  if(my(Ea)>=T&&my(Ea)<=B2)ctx.fillText('E_eq(Fe)='+Ea,mx(-3.5),my(Ea)-5);
+  if(my(Ec)>=T&&my(Ec)<=B2)ctx.fillText('E_eq(O₂)='+Ec,mx(-3.5),my(Ec)+13);
+  if(c.logIcorr>=xMin&&c.logIcorr<=xMax){
+    let px=mx(c.logIcorr),py=my(c.Ecorr);
+    ctx.setLineDash([3,3]);ctx.strokeStyle='#0f6e56';ctx.lineWidth=.8;
+    ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px,B2);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(L,py);ctx.stroke();ctx.setLineDash([]);
+    ctx.beginPath();ctx.arc(px,py,5,0,Math.PI*2);ctx.fillStyle='#0f6e56';ctx.fill();
+    ctx.beginPath();ctx.arc(px,py,2.5,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();
+    ctx.fillStyle='#0f6e56';ctx.font='600 12px '+ff;ctx.textAlign='left';
+    ctx.fillText('Ecorr='+Math.round(c.Ecorr)+' mV',px+10,py-12);
+    ctx.fillText('icorr='+c.icorr.toFixed(1)+' μA/cm²',px+10,py+4);
+  }
+  ctx.font='600 11px '+ff;ctx.textAlign='left';
+  ctx.fillStyle='#d85a30';let ay=my(Ea+ba*(xMax-1+7));if(ay>T&&ay<B2)ctx.fillText('ba='+ba,mx(xMax-1.8),ay-8);
+  ctx.fillStyle='#185fa5';let cy2=my(Ec-bc*(xMax-1+7));if(cy2>T&&cy2<B2)ctx.fillText('bc='+bc,mx(xMax-1.8),cy2+16);
+}
+
+/* ===== TAFEL CURVE ===== */
+function drawTafel(){
+  const{ctx,w,h}=hd(document.getElementById('tafel-plot'));
+  const ba=+document.getElementById('ba-t').value,bc=+document.getElementById('bc-t').value;
+  document.getElementById('ba-t-out').textContent=ba+' mV/dec';
+  document.getElementById('bc-t-out').textContent=bc+' mV/dec';
+  const c=getCorr(ba,bc);
+  document.getElementById('s1-Ec').innerHTML=Math.round(c.Ecorr)+' <span class="stat-unit">mV</span>';
+  document.getElementById('s1-ic').innerHTML=c.icorr.toFixed(2)+' <span class="stat-unit">μA/cm²</span>';
+  document.getElementById('s1-B').innerHTML=c.B.toFixed(1)+' <span class="stat-unit">mV</span>';
+  const showExtrap=document.getElementById('show-extrap').checked;
+  const showZone=document.getElementById('show-zone').checked;
+  const showComp=document.getElementById('show-components').checked;
+  const L=70,R=w-20,T=25,B2=h-45,xMin=-7,xMax=-2,yMin=-780,yMax=-120;
+  const mx=v=>L+(v-xMin)/(xMax-xMin)*(R-L),my=v=>T+(yMax-v)/(yMax-yMin)*(B2-T);
+  ctx.clearRect(0,0,w,h);
+  grid(ctx,mx,my,xMin,xMax,1,yMin,yMax,100,'log₁₀ | i | (A·cm⁻²)','E (mV vs SCE)',w,h,L,R,T,B2);
+
+  // Tafel zone highlight
+  if(showZone){
+    const tafelStart=70;
+    let yATop=c.Ecorr+tafelStart,eAEnd=Ea+ba*(xMax+7);
+    if(my(yATop)>=T){
+      ctx.fillStyle='rgba(216,90,48,0.07)';
+      ctx.fillRect(L,my(Math.min(yATop,yMax)),R-L,my(Math.max(eAEnd>yMax?yMax:c.Ecorr+tafelStart,yMin))-my(Math.min(yATop,yMax)));
+    }
+    let yCBot=c.Ecorr-tafelStart,eCEnd=Ec-bc*(xMax+7);
+    if(my(yCBot)<=B2){
+      ctx.fillStyle='rgba(24,95,165,0.07)';
+      ctx.fillRect(L,my(Math.min(yCBot,yMax)),R-L,my(Math.max(eCEnd,yMin))-my(Math.min(yCBot,yMax)));
+    }
+    ctx.fillStyle='var(--text3)';ctx.font='11px '+ff;ctx.textAlign='right';
+    if(my(yATop)>T+10)ctx.fillText('Tafel 区域 (>'+tafelStart+' mV)',R-4,my(yATop)+12);
+    if(my(yCBot)<B2-10)ctx.fillText('Tafel 区域',R-4,my(yCBot)-6);
+  }
+
+  // Component currents (individual anodic and cathodic)
+  if(showComp){
+    clip(ctx,li=>Ea+ba*(li+7),xMin,xMax,yMin,yMax,mx,my,T,B2,'#d85a30',1.5,[4,4]);
+    clip(ctx,li=>Ec-bc*(li+7),xMin,xMax,yMin,yMax,mx,my,T,B2,'#185fa5',1.5,[4,4]);
+  }
+
+  // Net current (Butler-Volmer): this is what you actually measure
+  // Anodic branch (net i > 0): sweep E from Ecorr upward
+  ctx.beginPath();ctx.strokeStyle='#d85a30';ctx.lineWidth=2.5;let sa=false;
+  for(let i=0;i<=500;i++){
+    let eta=i*1.5;// mV above Ecorr
+    let e=c.Ecorr+eta;
+    if(e>yMax||e<yMin)continue;
+    let inet=c.icorrA*(Math.exp(2.303*eta/ba)-Math.exp(-2.303*eta/bc));
+    if(inet<=0)continue;
+    let logi=Math.log10(inet);
+    if(logi<xMin||logi>xMax)continue;
+    let px=mx(logi),py=my(e);
+    if(!sa){ctx.moveTo(px,py);sa=true}else ctx.lineTo(px,py);
+  }
+  ctx.stroke();
+
+  // Cathodic branch (net i < 0): sweep E from Ecorr downward
+  ctx.beginPath();ctx.strokeStyle='#185fa5';ctx.lineWidth=2.5;let sc=false;
+  for(let i=0;i<=500;i++){
+    let eta=-i*1.5;
+    let e=c.Ecorr+eta;
+    if(e>yMax||e<yMin)continue;
+    let inet=c.icorrA*(Math.exp(2.303*eta/ba)-Math.exp(-2.303*eta/bc));
+    if(inet>=0)continue;
+    let logi=Math.log10(-inet);
+    if(logi<xMin||logi>xMax)continue;
+    let px=mx(logi),py=my(e);
+    if(!sc){ctx.moveTo(px,py);sc=true}else ctx.lineTo(px,py);
+  }
+  ctx.stroke();
+
+  // Tafel extrapolation lines
+  if(showExtrap){
+    ctx.setLineDash([6,4]);ctx.lineWidth=1.5;
+    // Anodic Tafel line: E = Ecorr + ba*(logI - logIcorr)
+    clip(ctx,li=>c.Ecorr+ba*(li-c.logIcorr),xMin,xMax,yMin,yMax,mx,my,T,B2,'#ef9f27',1.5,[6,4]);
+    // Cathodic Tafel line: E = Ecorr - bc*(logI - logIcorr)
+    clip(ctx,li=>c.Ecorr-bc*(li-c.logIcorr),xMin,xMax,yMin,yMax,mx,my,T,B2,'#ef9f27',1.5,[6,4]);
+    ctx.setLineDash([]);
+  }
+
+  // Ecorr line
+  ctx.setLineDash([3,3]);ctx.strokeStyle='#0f6e56';ctx.lineWidth=.7;
+  ctx.beginPath();ctx.moveTo(L,my(c.Ecorr));ctx.lineTo(R,my(c.Ecorr));ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle='#0f6e56';ctx.font='11px '+ff;ctx.textAlign='left';
+  ctx.fillText('Ecorr = '+Math.round(c.Ecorr)+' mV',L+6,my(c.Ecorr)-5);
+
+  // Intersection point
+  if(c.logIcorr>=xMin&&c.logIcorr<=xMax){
+    let px=mx(c.logIcorr),py=my(c.Ecorr);
+    ctx.setLineDash([3,3]);ctx.strokeStyle='#0f6e56';ctx.lineWidth=.7;
+    ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px,B2);ctx.stroke();ctx.setLineDash([]);
+    ctx.beginPath();ctx.arc(px,py,5,0,Math.PI*2);ctx.fillStyle='#0f6e56';ctx.fill();
+    ctx.beginPath();ctx.arc(px,py,2.5,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();
+    ctx.fillStyle='#0f6e56';ctx.font='600 11px '+ff;ctx.textAlign='center';
+    ctx.fillText('log(icorr)='+c.logIcorr.toFixed(2),px,B2+14);
+  }
+
+  // Slope annotations
+  if(showExtrap){
+    ctx.font='600 12px '+ff;
+    // ba annotation: draw a small right triangle on the anodic Tafel line
+    let liM=c.logIcorr+1.5;
+    if(liM<xMax-0.5){
+      let e1=c.Ecorr+ba*(liM-c.logIcorr),e2=c.Ecorr+ba*(liM+1-c.logIcorr);
+      let px1=mx(liM),py1=my(e1),px2=mx(liM+1),py2=my(e2);
+      if(py1>T&&py2>T&&py1<B2){
+        ctx.strokeStyle='#d85a30';ctx.lineWidth=1;ctx.setLineDash([]);
+        ctx.beginPath();ctx.moveTo(px1,py1);ctx.lineTo(px2,py1);ctx.lineTo(px2,py2);ctx.stroke();
+        ctx.fillStyle='#d85a30';ctx.textAlign='center';
+        ctx.fillText('1 dec',(px1+px2)/2,py1+14);
+        ctx.save();ctx.translate(px2+12,(py1+py2)/2);ctx.rotate(-Math.PI/2);ctx.fillText(ba+' mV',0,0);ctx.restore();
+      }
+    }
+    // bc annotation
+    let liM2=c.logIcorr+1.5;
+    if(liM2<xMax-0.5){
+      let e1b=c.Ecorr-bc*(liM2-c.logIcorr),e2b=c.Ecorr-bc*(liM2+1-c.logIcorr);
+      let px1b=mx(liM2),py1b=my(e1b),px2b=mx(liM2+1),py2b=my(e2b);
+      if(py1b<B2&&py2b<B2&&py1b>T){
+        ctx.strokeStyle='#185fa5';ctx.lineWidth=1;ctx.setLineDash([]);
+        ctx.beginPath();ctx.moveTo(px1b,py1b);ctx.lineTo(px2b,py1b);ctx.lineTo(px2b,py2b);ctx.stroke();
+        ctx.fillStyle='#185fa5';ctx.textAlign='center';
+        ctx.fillText('1 dec',(px1b+px2b)/2,py1b-6);
+        ctx.save();ctx.translate(px2b+12,(py1b+py2b)/2);ctx.rotate(-Math.PI/2);ctx.fillText(bc+' mV',0,0);ctx.restore();
+      }
+    }
+  }
+}
+
+/* ===== LPR ===== */
+function drawLPR(){
+  const ba=+document.getElementById('ba1').value,bc=+document.getElementById('bc1').value,dE=+document.getElementById('dE').value;
+  document.getElementById('ba1-out').textContent=ba+' mV/dec';
+  document.getElementById('bc1-out').textContent=bc+' mV/dec';
+  document.getElementById('dE-out').textContent='±'+dE+' mV';
+  const c=getCorr(ba,bc);
+  const RpVal=c.B/(c.icorr);
+  document.getElementById('s2-Rp').innerHTML=(RpVal*1000).toFixed(1)+' <span class="stat-unit">kΩ·cm²</span>';
+  document.getElementById('s2-B').innerHTML=c.B.toFixed(1)+' <span class="stat-unit">mV</span>';
+  document.getElementById('s2-ic').innerHTML=c.icorr.toFixed(2)+' <span class="stat-unit">μA/cm²</span>';
+
+  // Full Tafel curve with LPR region highlighted
+  {const{ctx,w,h}=hd(document.getElementById('lpr-full'));
+  const L=65,R=w-15,T=20,B2=h-40,xMin=-7,xMax=-2,yMin=-750,yMax=-150;
+  const mx=v=>L+(v-xMin)/(xMax-xMin)*(R-L),my=v=>T+(yMax-v)/(yMax-yMin)*(B2-T);
+  ctx.clearRect(0,0,w,h);
+  grid(ctx,mx,my,xMin,xMax,1,yMin,yMax,100,'log₁₀|i|','E (mV)',w,h,L,R,T,B2);
+  // LPR highlight
+  let yt=my(c.Ecorr+dE),yb=my(c.Ecorr-dE);
+  if(yt>=T&&yb<=B2){ctx.fillStyle='rgba(239,159,39,0.13)';ctx.fillRect(L,yt,R-L,yb-yt);ctx.strokeStyle='#ef9f27';ctx.lineWidth=1;ctx.setLineDash([4,3]);ctx.strokeRect(L,yt,R-L,yb-yt);ctx.setLineDash([]);
+  ctx.fillStyle='#854f0b';ctx.font='600 10px '+ff;ctx.textAlign='right';ctx.fillText('LPR ±'+dE+' mV',R-4,yt-3)}
+  // Anodic net
+  ctx.beginPath();ctx.strokeStyle='#d85a30';ctx.lineWidth=2;let sa=false;
+  for(let i=0;i<=400;i++){let eta=i*2,e=c.Ecorr+eta;if(e>yMax)continue;let inet=c.icorrA*(Math.exp(2.303*eta/ba)-Math.exp(-2.303*eta/bc));if(inet<=0)continue;let li=Math.log10(inet);if(li<xMin||li>xMax)continue;let px=mx(li),py=my(e);if(!sa){ctx.moveTo(px,py);sa=true}else ctx.lineTo(px,py)}ctx.stroke();
+  // Cathodic net
+  ctx.beginPath();ctx.strokeStyle='#185fa5';ctx.lineWidth=2;let sc2=false;
+  for(let i=0;i<=400;i++){let eta=-i*2,e=c.Ecorr+eta;if(e<yMin)continue;let inet=c.icorrA*(Math.exp(2.303*eta/ba)-Math.exp(-2.303*eta/bc));if(inet>=0)continue;let li=Math.log10(-inet);if(li<xMin||li>xMax)continue;let px=mx(li),py=my(e);if(!sc2){ctx.moveTo(px,py);sc2=true}else ctx.lineTo(px,py)}ctx.stroke();
+  let px0=mx(c.logIcorr),py0=my(c.Ecorr);if(px0>L&&px0<R){{ctx.beginPath();ctx.arc(px0,py0,4,0,Math.PI*2);ctx.fillStyle='#0f6e56';ctx.fill()}}}
+
+  // Zoomed linear view
+  {const{ctx,w,h}=hd(document.getElementById('lpr-zoom'));
+  const L=65,R=w-15,T=20,B2=h-40;
+  function bvI(eta){return c.icorrA*(Math.exp(2.303*eta/ba)-Math.exp(-2.303*eta/bc))}
+  const dEv=dE/1000;let iMin=bvI(-dEv)*1e6,iMax=bvI(dEv)*1e6,iR=iMax-iMin;
+  const mx=i=>L+(i-iMin)/iR*(R-L),my=e=>T+(c.Ecorr+dE-e)/(2*dE)*(B2-T);
+  ctx.clearRect(0,0,w,h);
+  ctx.strokeStyle='#e8e6e0';ctx.lineWidth=.5;
+  for(let j=0;j<=4;j++){let e=c.Ecorr-dE+2*dE*j/4;ctx.beginPath();ctx.moveTo(L,my(e));ctx.lineTo(R,my(e));ctx.stroke()}
+  for(let j=0;j<=4;j++){let i=iMin+iR*j/4;ctx.beginPath();ctx.moveTo(mx(i),T);ctx.lineTo(mx(i),B2);ctx.stroke()}
+  ctx.fillStyle='#888780';ctx.font='11px '+ff;ctx.textAlign='center';
+  for(let j=0;j<=4;j++){let i=iMin+iR*j/4;ctx.fillText(i.toFixed(1),mx(i),B2+14)}
+  ctx.fillText('i (μA/cm²)',L+(R-L)/2,B2+30);
+  ctx.textAlign='right';
+  for(let j=0;j<=4;j++){let e=c.Ecorr-dE+2*dE*j/4;ctx.fillText(Math.round(e),L-6,my(e)+4)}
+  // B-V curve
+  ctx.beginPath();ctx.strokeStyle='#534ab7';ctx.lineWidth=2.5;let started=false;
+  for(let px=L;px<=R;px++){let i=iMin+(px-L)/(R-L)*iR;let bestEta=null,bestDiff=Infinity;
+    for(let t=-dE;t<=dE;t+=dE/300){let ci=bvI(t/1000)*1e6;let d=Math.abs(ci-i);if(d<bestDiff){bestDiff=d;bestEta=t}}
+    if(bestEta===null)continue;let e=c.Ecorr+bestEta,py=my(e);
+    if(!started){ctx.moveTo(px,py);started=true}else ctx.lineTo(px,py)}ctx.stroke();
+  // Linear fit
+  ctx.beginPath();ctx.strokeStyle='#ef9f27';ctx.lineWidth=2;ctx.setLineDash([6,4]);
+  ctx.moveTo(mx(iMin),my(c.Ecorr+RpVal*iMin));ctx.lineTo(mx(iMax),my(c.Ecorr+RpVal*iMax));ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle='#854f0b';ctx.font='600 12px '+ff;ctx.textAlign='left';
+  ctx.fillText('斜率 = Rp',mx(iMax*0.3),my(c.Ecorr+RpVal*iMax*0.3)-10);
+  ctx.fillStyle='#534ab7';ctx.fillText('实际 B-V 曲线',mx(iMax*0.4),my(c.Ecorr)+Math.min(30,h*0.08));
+  let px0=mx(0),py0=my(c.Ecorr);ctx.beginPath();ctx.arc(px0,py0,4,0,Math.PI*2);ctx.fillStyle='#0f6e56';ctx.fill();
+  ctx.fillStyle='#0f6e56';ctx.font='11px '+ff;ctx.fillText('Ecorr',px0+6,py0-5)}
+}
+
+/* ===== FARADAY ===== */
+function calcFaraday(){
+  const ic=+document.getElementById('f-icorr').value,dia=+document.getElementById('f-dia').value,
+  len=+document.getElementById('f-len').value,time=+document.getElementById('f-time').value;
+  const depth=ic*11.6,totalD=depth*time/1000,area=Math.PI*dia*len*1e-2,
+  I=ic*1e-6*area,mpy=55.85*I*365.25*86400/(2*96485),
+  r0=dia/2,rN=Math.max(0,r0-totalD),pct=rN>0?(1-rN*rN/(r0*r0))*100:100;
+  document.getElementById('r-depth').textContent=depth.toFixed(1);
+  document.getElementById('r-mass').textContent=mpy.toFixed(3);
+  document.getElementById('r-total').textContent=totalD.toFixed(3);
+  document.getElementById('r-pct').textContent=pct.toFixed(1);
+  let sp;if(ic<.1)sp=ic/.1*20;else if(ic<.5)sp=20+(ic-.1)/.4*20;else if(ic<1)sp=40+(ic-.5)/.5*20;else if(ic<10)sp=60+(ic-1)/9*20;else sp=Math.min(100,80+(ic-10)/40*20);
+  document.getElementById('sev-marker').style.left=sp+'%';
+  // Section
+  const{ctx,w,h}=hd(document.getElementById('section-cv'));
+  ctx.clearRect(0,0,w,h);const cx=w/2,cy=h/2-10,maxR=w*.36,sc=maxR/r0;
+  ctx.beginPath();ctx.arc(cx,cy,r0*sc,0,Math.PI*2);ctx.fillStyle='#f0997b';ctx.globalAlpha=.18;ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle='#d85a30';ctx.lineWidth=1.5;ctx.setLineDash([5,4]);ctx.stroke();ctx.setLineDash([]);
+  if(totalD>0&&rN>0){ctx.beginPath();ctx.arc(cx,cy,r0*sc,0,Math.PI*2);ctx.arc(cx,cy,rN*sc,0,Math.PI*2,true);ctx.fillStyle='#B5451B';ctx.globalAlpha=.2;ctx.fill();ctx.globalAlpha=1}
+  if(rN>0){ctx.beginPath();ctx.arc(cx,cy,rN*sc,0,Math.PI*2);ctx.fillStyle='#7A7A7A';ctx.fill();ctx.strokeStyle='#5A5A5A';ctx.lineWidth=1.5;ctx.stroke()}
+  ctx.strokeStyle='#888';ctx.lineWidth=.8;ctx.setLineDash([3,2]);
+  ctx.beginPath();ctx.moveTo(cx-r0*sc,cy+maxR+24);ctx.lineTo(cx+r0*sc,cy+maxR+24);ctx.stroke();
+  [cx-r0*sc,cx+r0*sc].forEach(x=>{ctx.beginPath();ctx.moveTo(x,cy+maxR+16);ctx.lineTo(x,cy+maxR+32);ctx.stroke()});ctx.setLineDash([]);
+  ctx.fillStyle='#d85a30';ctx.font='13px '+ff;ctx.textAlign='center';ctx.fillText('原始 ⌀'+dia+' mm',cx,cy+maxR+44);
+  if(rN>0&&rN<r0){ctx.strokeStyle='#888';ctx.lineWidth=.8;ctx.setLineDash([3,2]);ctx.beginPath();ctx.moveTo(cx-rN*sc,cy-maxR-20);ctx.lineTo(cx+rN*sc,cy-maxR-20);ctx.stroke();
+  [cx-rN*sc,cx+rN*sc].forEach(x=>{ctx.beginPath();ctx.moveTo(x,cy-maxR-12);ctx.lineTo(x,cy-maxR-28);ctx.stroke()});ctx.setLineDash([]);
+  ctx.fillStyle='#5A5A5A';ctx.font='13px '+ff;ctx.fillText('剩余 ⌀'+(rN*2).toFixed(2)+' mm',cx,cy-maxR-32)}
+  if(rN<=0){ctx.fillStyle='#a32d2d';ctx.font='600 16px '+ff;ctx.fillText('钢筋已完全腐蚀',cx,cy+4)}
+  ctx.fillStyle='#2c2c2a';ctx.font='600 15px '+ff;ctx.fillText('截面损失 '+pct.toFixed(1)+'%',cx,cy+maxR+66);
+}
+
+drawEvans();calcFaraday();
+window.addEventListener('resize',()=>{const a=[drawEvans,drawTafel,drawLPR,calcFaraday];panels.forEach((p,i)=>{if(p.classList.contains('active'))a[i]()})});
+</script>
+</body>
+</html>
